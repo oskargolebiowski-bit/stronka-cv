@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="pl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oskar Gołębiowski | Portfolio IT & Elektronika</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#090d16',
+                        slateCard: '#111827',
+                        indigoAccent: '#6366f1',
+                        cyanAccent: '#06b6d4',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Główne style motywu Obsidian Slate & Indigo/Cyan Glassmorphism */
+        body {
+            background-color: #090d16;
+            color: #f8fafc;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 85% 30%, rgba(6, 182, 212, 0.1) 0%, transparent 45%),
+                radial-gradient(circle at 50% 85%, rgba(99, 102, 241, 0.08) 0%, transparent 50%);
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.65);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+        }
+
+        .glass-panel-hover {
+            transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .glass-panel-hover:hover {
+            transform: translateY(-4px);
+            border-color: rgba(6, 182, 212, 0.4);
+            box-shadow: 0 16px 36px -12px rgba(6, 182, 212, 0.18);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #818cf8 0%, #22d3ee 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Style kart gry Memory */
+        .memory-card {
+            perspective: 1000px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .memory-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .memory-card.flipped .memory-card-inner,
+        .memory-card.matched .memory-card-inner {
+            transform: rotateY(180deg);
+        }
+        .memory-card-front,
+        .memory-card-back {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem;
+            text-align: center;
+        }
+        .memory-card-front {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+        .memory-card-back {
+            background: linear-gradient(145deg, rgba(99, 102, 241, 0.25), rgba(6, 182, 212, 0.25));
+            border: 1px solid rgba(34, 211, 238, 0.55);
+            transform: rotateY(180deg);
+        }
+        .memory-card.matched .memory-card-back {
+            background: linear-gradient(145deg, rgba(16, 185, 129, 0.25), rgba(6, 182, 212, 0.25));
+            border-color: rgba(52, 211, 153, 0.7);
+        }
+
+        /* Responsywny Canvas dla gry zręcznościowej */
+        #packetCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+    <!-- Powiadomienie Toast (zamiast alert) -->
+    <div id="toast" role="status" aria-live="polite" class="fixed bottom-6 right-6 z-50 translate-y-24 opacity-0 pointer-events-none transition-all duration-300 glass-panel border-cyan-500/40 px-5 py-3.5 rounded-xl flex items-center gap-3 shadow-2xl">
+        <span id="toast-icon" class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+        <span id="toast-message" class="text-sm font-medium text-slate-100">Powiadomienie</span>
+    </div>
+
+    <!-- Nawigacja Sticky -->
+    <header class="sticky top-0 z-40 glass-panel border-x-0 border-t-0 border-b border-slate-800/80">
+        <nav class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8" aria-label="Główna nawigacja">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo / Marka osobista -->
+                <a href="#o-mnie" class="flex items-center gap-2.5 group">
+                    <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center font-mono font-bold text-slate-950 shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform">
+                        OG
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="font-bold text-slate-100 tracking-tight leading-none">Oskar Gołębiowski</span>
+                        <span class="font-mono text-[11px] text-cyan-400 mt-0.5">IT &amp; Embedded Systems</span>
+                    </div>
+                </a>
+
+                <!-- Linki Desktop -->
+                <div class="hidden md:flex items-center gap-1 lg:gap-2">
+                    <a href="#o-mnie" class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors">O mnie</a>
+                    <a href="#umiejetnosci" class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors">Umiejętności</a>
+                    <a href="#projekty" class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors">Projekty i Osiągnięcia</a>
+                    <a href="#gry" class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors">Strefa Gier JS</a>
+                    <a href="#kontakt" class="ml-2 px-4 py-2 rounded-lg text-sm font-semibold bg-gradient-to-r from-indigo-500 to-cyan-500 text-slate-950 hover:opacity-90 transition-opacity shadow-md shadow-cyan-500/20">Kontakt</a>
+                </div>
+
+                <!-- Przycisk Hamburger Mobile -->
+                <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu" class="md:hidden p-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/70 focus:outline-none focus:ring-2 focus:ring-cyan-400" title="Otwórz menu">
+                    <svg id="icon-menu-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                    <svg id="icon-menu-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Rozwijane Menu Mobile -->
+            <div id="mobile-menu" class="hidden md:hidden pb-4 pt-2 border-t border-slate-800/80 space-y-1">
+                <a href="#o-mnie" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-200 hover:bg-slate-800/70">O mnie</a>
+                <a href="#umiejetnosci" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-200 hover:bg-slate-800/70">Umiejętności</a>
+                <a href="#projekty" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-200 hover:bg-slate-800/70">Projekty i Osiągnięcia</a>
+                <a href="#gry" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-200 hover:bg-slate-800/70">Strefa Gier JS</a>
+                <a href="#kontakt" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-base font-semibold text-cyan-400 hover:bg-slate-800/70">Kontakt</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-24">
+
+        <!-- SEKCJA 1: HERO I O MNIE -->
+        <section id="o-mnie" class="scroll-mt-24 pt-2">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                <!-- Lewa kolumna: Wprowadzenie i LinkedIn -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-panel border-indigo-500/30 text-xs font-mono text-cyan-300">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Projekt z Podstaw Informatyki • Portfolio Techniczne</span>
+                    </div>
+
+                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
+                        Cześć, jestem <br>
+                        <span class="gradient-text">Oskar Gołębiowski</span>
+                    </h1>
+
+                    <p class="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl">
+                        Łączę świat niskopoziomowego programowania z zaawansowaną elektroniką i elektrotechniką. Projektuję i programuję układy oparte na mikrokontrolerach <strong class="text-white font-semibold">Arduino oraz ESP32</strong>, piszę wydajny kod w <strong class="text-white font-semibold">C++</strong>, rozwijam umiejętności w zakresie algorytmiki, grafiki 2D/3D oraz efektywnie wykorzystuję narzędzia i agentów AI. Poza technologią trenuję pływanie na krótki dystans i startuję w olimpiadach przedmiotowych.
+                    </p>
+
+                    <!-- Przyciski akcji i LinkedIn -->
+                    <div class="flex flex-wrap items-center gap-3 pt-2">
+                        <a href="https://www.linkedin.com/in/oskar-gołębiowski-a6b8a0451" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl bg-[#0a66c2] hover:bg-[#004182] text-white font-semibold text-sm transition-all shadow-lg shadow-blue-600/25">
+                            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+                            </svg>
+                            <span>Profil LinkedIn</span>
+                        </a>
+
+                        <button id="copy-linkedin-btn" type="button" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl glass-panel hover:border-cyan-400/50 text-slate-200 hover:text-white font-medium text-sm transition-all">
+                            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                            <span>Kopiuj link LinkedIn</span>
+                        </button>
+
+                        <a href="#gry" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-cyan-300 font-medium text-sm transition-all">
+                            <span>Przetestuj gry JS</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Prawa kolumna: Karta stylizowana na plik nagłówkowy C++ -->
+                <div class="lg:col-span-5">
+                    <article class="glass-panel rounded-2xl overflow-hidden border-indigo-500/25 shadow-2xl">
+                        <!-- Pasek okna edytora -->
+                        <div class="bg-slate-900/90 px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+                                <span class="w-3 h-3 rounded-full bg-amber-400/80"></span>
+                                <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+                            </div>
+                            <span class="font-mono text-xs text-slate-400">oskar_profile.hpp</span>
+                            <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">C++20</span>
+                        </div>
+                        <!-- Zawartość kodu -->
+                        <div class="p-5 sm:p-6 font-mono text-xs sm:text-sm leading-relaxed overflow-x-auto bg-[#0b101d]/90">
+<pre class="text-slate-300"><code><span class="text-indigo-400">#pragma once</span>
+<span class="text-indigo-400">#include</span> <span class="text-emerald-400">&lt;string&gt;</span>
+<span class="text-indigo-400">#include</span> <span class="text-emerald-400">&lt;vector&gt;</span>
+
+<span class="text-cyan-400">struct</span> <span class="text-amber-300">EngineerProfile</span> {
+    std::string name = <span class="text-emerald-400">"Oskar Gołębiowski"</span>;
+    std::string electronics = <span class="text-emerald-400">"Poziom wysoki"</span>;
+    std::string cpp_level = <span class="text-emerald-400">"Poziom średni"</span>;
+    std::string python_level = <span class="text-emerald-400">"Poziom podstawowy"</span>;
+    
+    std::vector&lt;std::string&gt; mcu = {
+        <span class="text-emerald-400">"Arduino"</span>, <span class="text-emerald-400">"ESP32"</span>
+    };
+    
+    std::vector&lt;std::string&gt; focus = {
+        <span class="text-emerald-400">"Algorytmika"</span>,
+        <span class="text-emerald-400">"Grafika 3D i 2D"</span>,
+        <span class="text-emerald-400">"Agenci AI"</span>
+    };
+
+    std::string sport = <span class="text-emerald-400">"Pływanie (2. msc okręg)"</span>;
+};</code></pre>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEKCJA 2: UMIEJĘTNOŚCI TECHNICZNE -->
+        <section id="umiejetnosci" class="scroll-mt-24 space-y-8">
+            <div class="space-y-2">
+                <span class="font-mono text-xs uppercase tracking-widest text-cyan-400">Kompetencje &amp; Technologie</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white">Umiejętności Techniczne</h2>
+                <p class="text-slate-400 max-w-2xl">Zestawienie moich praktycznych kwalifikacji z obszaru elektrotechniki, programowania, grafiki komputerowej oraz nowoczesnych narzędzi AI.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Umiejętność 1: Elektryk & Elektronika -->
+                <article class="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between space-y-5">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                </svg>
+                            </div>
+                            <span class="font-mono text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Poziom wysoki</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Elektryk &amp; Elektronika</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">
+                            Projektowanie obwodów elektronicznych, diagnostyka instalacji elektrycznych oraz zaawansowane programowanie mikrokontrolerów <span class="text-slate-200 font-medium">Arduino i ESP32</span>.
+                        </p>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs font-mono text-slate-400">
+                            <span>Zaawansowanie</span>
+                            <span class="text-cyan-400">95%</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full" style="width: 95%"></div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Umiejętność 2: C++ -->
+                <article class="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between space-y-5">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center font-mono font-bold text-indigo-400">
+                                C++
+                            </div>
+                            <span class="font-mono text-xs px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Poziom średni</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Programowanie w C++</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">
+                            Tworzenie aplikacji konsolowych, rozwiązywanie zadań algorytmicznych oraz programowanie systemów wbudowanych z wykorzystaniem bibliotek sprzętowych.
+                        </p>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs font-mono text-slate-400">
+                            <span>Zaawansowanie</span>
+                            <span class="text-cyan-400">65%</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full" style="width: 65%"></div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Umiejętność 3: Znajomość Algorytmiki -->
+                <article class="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between space-y-5">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path>
+                                </svg>
+                            </div>
+                            <span class="font-mono text-xs px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Logika &amp; Kod</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Znajomość Algorytmiki</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">
+                            Projektowanie krok po kroku wydajnych procedur obliczeniowych, praca na strukturach danych (tablice, kolejki, stosy, grafy) oraz przeszukiwanie BFS i DFS.
+                        </p>
+                    </div>
+                    <div class="pt-2 border-t border-slate-800/80 flex flex-wrap gap-2">
+                        <span class="font-mono text-[11px] px-2.5 py-1 rounded bg-slate-800 text-slate-300">Struktury danych</span>
+                        <span class="font-mono text-[11px] px-2.5 py-1 rounded bg-slate-800 text-slate-300">Algorytmy grafowe</span>
+                    </div>
+                </article>
+
+                <!-- Umiejętność 4: Grafika 3D i 2D -->
+                <article class="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between space-y-5">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="w-11 h-11 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                                </svg>
+                            </div>
+                            <span class="font-mono text-xs px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">Design &amp; Render</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Grafika 3D i 2D</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">
+                            Modelowanie trójwymiarowe obiektów, tworzenie grafik rastrowych i wektorowych oraz projektowanie czytelnych animacji na wyświetlacze mikrokontrolerów.
+                        </p>
+                    </div>
+                    <div class="pt-2 border-t border-slate-800/80 flex flex-wrap gap-2">
+                        <span class="font-mono text-[11px] px-2.5 py-1 rounded bg-slate-800 text-slate-300">Modelowanie 3D</span>
+                        <span class="font-mono text-[11px] px-2.5 py-1 rounded bg-slate-800 text-slate-300">Grafika 2D &amp; Animacje</span>
+                    </div>
+                </article>
+
+                <!-- Umiejętność 5: Praktyczne korzystanie z agentów AI -->
+                <article class="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between space-y-5">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="w-11 h-11 rounded-xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center text-teal-400">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                                </svg>
+                            </div>
+                            <span class="font-mono text-xs px-2.5 py-1 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30">AI Workflow</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Korzystanie z Agentów AI</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">
+                            Praktyczne wykorzystanie agentów AI do automatyzacji zadań, przyspieszania prototypowania kodu, analizy błędów oraz wsparcia w projektach inżynieryjnych.
+                        </p>
+                    </div>
+                    <div class="pt-2 border-t border-slate-800/80 flex flex-wrap gap-2">
+                        <span class="font-mono text-[11px] px-2.5 py-1 rounded bg-slate-800 text-slate-300">Prompt Engineering</span>
+                        <span class="font-mono text-[11px] px-2.5 py-1 rounded bg-slate-800 text-slate-300">Automatyzacja</span>
+                    </div>
+                </article>
+
+                <!-- Umiejętność 6: Python -->
+                <article class="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between space-y-5">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center font-mono font-bold text-sky-400">
+                                PY
+                            </div>
+                            <span class="font-mono text-xs px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">Poziom podstawowy</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Język Python</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">
+                            Pisanie przejrzystych skryptów pomocniczych, podstawy przetwarzania danych oraz realizacja prostych algorytmów i automatyzacji.
+                        </p>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs font-mono text-slate-400">
+                            <span>Zaawansowanie</span>
+                            <span class="text-cyan-400">35%</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full" style="width: 35%"></div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- SEKCJA 3: PROJEKTY I OSIĄGNIĘCIA -->
+        <section id="projekty" class="scroll-mt-24 space-y-10">
+            <div class="space-y-2">
+                <span class="font-mono text-xs uppercase tracking-widest text-cyan-400">Realizacje &amp; Wyróżnienia</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white">Projekty i Osiągnięcia</h2>
+                <p class="text-slate-400 max-w-2xl">Wybrane autorskie konstrukcje elektroniczno-programistyczne oraz sukcesy naukowe i sportowe.</p>
+            </div>
+
+
+            <!-- Karty Projektów -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Projekt 1: Brelok z pogodą i animacją -->
+                <article class="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">ESP32 • IoT</span>
+                            <span class="text-xs font-mono text-slate-500">Projekt sprzętowy</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Brelok z pogodą i animacją</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">
+                            Kompaktowe urządzenie przenośne zbudowane na bazie mikrokontrolera <strong class="text-slate-200">ESP32</strong>. Wykorzystuje łączność bezprzewodową Wi-Fi do pobierania aktualnych danych pogodowych i prezentuje je za pomocą autorskich, płynnych animacji 2D na miniaturowym wyświetlaczu.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-3 border-t border-slate-800/80">
+                        <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800/90 text-cyan-300">ESP32</span>
+                        <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800/90 text-indigo-300">Wi-Fi API</span>
+                        <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800/90 text-slate-300">Animacje 2D</span>
+                    </div>
+                </article>
+
+                <!-- Projekt 2: Kalkulator -->
+                <article class="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">C++ • Elektronika</span>
+                            <span class="text-xs font-mono text-slate-500">Projekt własny</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Własnoręczny Kalkulator</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">
+                            Kompletny projekt sprzętowo-programistyczny łączący obsługę klawiatury matrycowej, wyświetlacza oraz autorskiej logiki obliczeniowej napisanej w języku C++. Realizuje działania matematyczne wraz z obsługą kolejności wykonywania operacji.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-3 border-t border-slate-800/80">
+                        <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800/90 text-indigo-300">C++</span>
+                        <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800/90 text-cyan-300">Mikrokontroler</span>
+                        <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800/90 text-slate-300">Logika</span>
+                    </div>
+                </article>
+
+                <!-- Projekt 3: Systemy na Arduino i ESP32 -->
+                <article class="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Embedded</span>
+                            <span class="text-xs font-mono text-slate-500">Ekosystem MCU</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Układy Arduino i ESP32</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">
+                            Szeroki zakres praktycznych realizacji na platformach Arduino oraz ESP32: integracja czujników cyfrowych i analogowych, sterowanie układami wykonawczymi, komunikacja szeregowa (I2C, SPI, UART) oraz bezprzewodowa.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-3 border-t border-slate-800/80">
+                        <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800/90 text-emerald-300">Arduino</span>
+                        <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800/90 text-cyan-300">ESP32</span>
+                        <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800/90 text-slate-300">I2C / SPI / UART</span>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Osiągnięcia Naukowe i Sportowe -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Pływanie -->
+                <article class="glass-panel rounded-2xl p-6 border-l-4 border-l-cyan-400 flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-300 shrink-0 mt-0.5">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
+                        </svg>
+                    </div>
+                    <div class="space-y-1.5">
+                        <span class="font-mono text-xs text-cyan-400 uppercase tracking-wider">Osiągnięcie Sportowe</span>
+                        <h3 class="text-lg font-bold text-white">2. miejsce w zawodach okręgowych w pływaniu na krótki dystans</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">
+                            Srebrny medal na szczeblu okręgowym w sprincie pływackim — dowód systematyczności, determinacji i umiejętności utrzymania pełnej koncentracji pod presją czasu.
+                        </p>
+                    </div>
+                </article>
+
+                <!-- Olimpiady -->
+                <article class="glass-panel rounded-2xl p-6 border-l-4 border-l-indigo-400 flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-300 shrink-0 mt-0.5">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"></path>
+                        </svg>
+                    </div>
+                    <div class="space-y-1.5">
+                        <span class="font-mono text-xs text-indigo-400 uppercase tracking-wider">Osiągnięcia Naukowe</span>
+                        <h3 class="text-lg font-bold text-white">Udział w Olimpiadzie Matematycznej i Olimpiadzie Informatycznej</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">
+                            Rywalizacja w ogólnopolskich olimpiadach przedmiotowych wymagających ścisłego rozumowania matematycznego, dowodzenia twierdzeń oraz tworzenia bezbłędnych algorytmów.
+                        </p>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- SEKCJA 4: STREFA GIER JS (3 MINI-GRY) -->
+        <section id="gry" class="scroll-mt-24 space-y-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div class="space-y-2">
+                    <span class="font-mono text-xs uppercase tracking-widest text-cyan-400">Interaktywne Laboratorium JS</span>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-white">Strefa Gier JavaScript</h2>
+                    <p class="text-slate-400 max-w-2xl">Trzy autorskie aplikacje napisane w czystym JavaScript (Vanilla JS), demonstrujące obsługę stanu, HTML5 Canvas oraz algorytmy.</p>
+                </div>
+
+                <!-- Przełącznik zakładek gier -->
+                <div role="tablist" aria-label="Wybór gry" class="inline-flex flex-wrap gap-2 p-1.5 rounded-xl glass-panel">
+                    <button type="button" role="tab" aria-selected="true" data-game-tab="memory" class="game-tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-gradient-to-r from-indigo-500 to-cyan-500 text-slate-950 transition-all">
+                        1. Memory IT
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" data-game-tab="canvas" class="game-tab-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition-all">
+                        2. Packet Collector
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" data-game-tab="quiz" class="game-tab-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition-all">
+                        3. Quiz IT &amp; Elektronika
+                    </button>
+                </div>
+            </div>
+
+            <!-- PANEL GRY 1: MEMORY IT -->
+            <div id="game-panel-memory" class="game-panel glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                        <h3 class="text-xl font-bold text-white">Memory IT &amp; Elektronika</h3>
+                        <p class="text-sm text-slate-400">Dopasuj 8 par pojęć technicznych. Tasowanie oparte na algorytmie Fisher-Yates.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 font-mono text-xs sm:text-sm">
+                        <div class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
+                            Ruchy: <span id="memory-moves" class="text-cyan-400 font-bold">0</span>
+                        </div>
+                        <div class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
+                            Czas: <span id="memory-timer" class="text-indigo-400 font-bold">00:00</span>
+                        </div>
+                        <div class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
+                            Rekord: <span id="memory-best" class="text-emerald-400 font-bold">—</span>
+                        </div>
+                        <button id="memory-reset-btn" type="button" class="px-3.5 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-200 font-semibold transition-colors">
+                            Resetuj
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Plansza kart Memory -->
+                <div id="memory-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto">
+                    <!-- Karty generowane dynamicznie przez JS -->
+                </div>
+            </div>
+
+            <!-- PANEL GRY 2: CYBER PACKET COLLECTOR (HTML5 CANVAS) -->
+            <div id="game-panel-canvas" class="game-panel hidden glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                        <h3 class="text-xl font-bold text-white">Cyber Packet Collector (HTML5 Canvas)</h3>
+                        <p class="text-sm text-slate-400">Łap pakiety danych (niebieskie) i unikaj błędów CRC (czerwone). Sterowanie: <span class="font-mono text-slate-200">A / D</span>, <span class="font-mono text-slate-200">&larr; / &rarr;</span> lub myszą/dotykiem.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label for="canvas-difficulty" class="text-xs font-mono text-slate-400">Poziom:</label>
+                        <select id="canvas-difficulty" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-slate-200 focus:outline-none focus:border-cyan-400">
+                            <option value="easy">Łatwy</option>
+                            <option value="medium" selected>Średni</option>
+                            <option value="hard">Trudny</option>
+                        </select>
+                        <button id="canvas-start-btn" type="button" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-500 text-slate-950 font-semibold text-sm hover:opacity-90 transition-opacity">
+                            Start / Restart
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pasek wyników Canvas -->
+                <div class="flex items-center justify-between max-w-3xl mx-auto px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 font-mono text-sm">
+                    <div>Punkty: <span id="canvas-score" class="text-cyan-400 font-bold">0</span></div>
+                    <div>Najlepszy wynik: <span id="canvas-highscore" class="text-amber-400 font-bold">0</span></div>
+                    <div>Życia: <span id="canvas-lives" class="text-rose-400 font-bold">3</span></div>
+                </div>
+
+                <!-- Kontener Canvas -->
+                <div class="relative max-w-3xl mx-auto h-[360px] sm:h-[400px] rounded-xl overflow-hidden border border-slate-700/80 bg-[#070b14]">
+                    <canvas id="packetCanvas"></canvas>
+                    <!-- Nakładka startowa / Game Over -->
+                    <div id="canvas-overlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-4">
+                        <h4 id="canvas-overlay-title" class="text-2xl font-bold text-white">Gotowy do przechwytywania pakietów?</h4>
+                        <p id="canvas-overlay-desc" class="text-sm text-slate-300 max-w-md">
+                            Przesuwaj bufor sieciowy za pomocą klawiszy <span class="font-mono text-cyan-300">A / D</span>, strzałek lub przesuwając palcem/myszą po ekranie gry.
+                        </p>
+                        <button id="canvas-overlay-btn" type="button" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-slate-950 font-bold text-sm hover:scale-105 transition-transform">
+                            Rozpocznij grę
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL GRY 3: QUIZ Z PODSTAW INFORMATYKI I ELEKTRONIKI -->
+            <div id="game-panel-quiz" class="game-panel hidden glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                        <h3 class="text-xl font-bold text-white">Quiz: Podstawy Informatyki &amp; Elektronika</h3>
+                        <p class="text-sm text-slate-400">Sprawdź swoją wiedzę z zakresu C++, ESP32, algorytmiki, elektroniki i Pythona.</p>
+                    </div>
+                    <div class="font-mono text-sm px-3.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
+                        Pytanie: <span id="quiz-progress" class="text-cyan-400 font-bold">1 / 8</span> &bull; Wynik: <span id="quiz-score" class="text-emerald-400 font-bold">0</span>
+                    </div>
+                </div>
+
+                <!-- Kontener Quizu -->
+                <div id="quiz-container" class="max-w-2xl mx-auto space-y-5">
+                    <h4 id="quiz-question" class="text-lg sm:text-xl font-semibold text-white leading-snug">
+                        Ładowanie pytania...
+                    </h4>
+
+                    <div id="quiz-options" class="grid grid-cols-1 gap-3">
+                        <!-- Opcje generowane przez JS -->
+                    </div>
+
+                    <!-- Wyjaśnienie odpowiedzi -->
+                    <div id="quiz-feedback" class="hidden p-4 rounded-xl border text-sm leading-relaxed"></div>
+
+                    <div class="flex justify-end pt-2">
+                        <button id="quiz-next-btn" type="button" class="hidden px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-slate-950 font-semibold text-sm hover:opacity-90 transition-opacity">
+                            Następne pytanie &rarr;
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Podsumowanie Quizu -->
+                <div id="quiz-summary" class="hidden max-w-xl mx-auto text-center py-6 space-y-4">
+                    <div class="w-16 h-16 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center mx-auto text-cyan-400 font-mono text-2xl font-bold">
+                        OK
+                    </div>
+                    <h4 class="text-2xl font-bold text-white">Quiz zakończony!</h4>
+                    <p id="quiz-final-text" class="text-slate-300 text-base"></p>
+                    <button id="quiz-restart-btn" type="button" class="px-6 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-semibold text-sm transition-colors">
+                        Rozwiąż ponownie
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEKCJA 5: KONTAKT -->
+        <section id="kontakt" class="scroll-mt-24">
+            <div class="glass-panel rounded-2xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <div class="lg:col-span-5 space-y-4">
+                    <span class="font-mono text-xs uppercase tracking-widest text-cyan-400">Współpraca &amp; Kontakt</span>
+                    <h2 class="text-3xl font-bold text-white">Skontaktuj się ze mną</h2>
+                    <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+                        Masz pytania dotyczące moich projektów na ESP32 i Arduino, programowania w C++ lub współpracy przy projektach technicznych? Wypełnij formularz lub odezwij się bezpośrednio na LinkedIn.
+                    </p>
+
+                    <div class="pt-2 space-y-3">
+                        <a href="https://www.linkedin.com/in/oskar-gołębiowski-a6b8a0451" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 transition-colors group">
+                            <div class="w-10 h-10 rounded-lg bg-[#0a66c2]/20 text-[#3897f0] flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                                    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+                                </svg>
+                            </div>
+                            <div class="overflow-hidden">
+                                <div class="text-sm font-semibold text-white group-hover:text-cyan-300 transition-colors">LinkedIn — Oskar Gołębiowski</div>
+                                <div class="text-xs font-mono text-slate-400 truncate">linkedin.com/in/oskar-gołębiowski-a6b8a0451</div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Formularz z walidacją JS -->
+                <form id="contact-form" novalidate class="lg:col-span-7 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-1.5">
+                            <label for="contact-name" class="block text-xs font-mono text-slate-300">Imię i nazwisko *</label>
+                            <input type="text" id="contact-name" name="name" required placeholder="Jan Kowalski" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-400 transition-colors">
+                            <p id="error-name" class="hidden text-xs text-rose-400">Podaj swoje imię (minimum 2 znaki).</p>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="contact-email" class="block text-xs font-mono text-slate-300">Adres e-mail *</label>
+                            <input type="email" id="contact-email" name="email" required placeholder="jan@example.com" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-400 transition-colors">
+                            <p id="error-email" class="hidden text-xs text-rose-400">Wprowadź poprawny adres e-mail.</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="contact-subject" class="block text-xs font-mono text-slate-300">Temat wiadomości *</label>
+                        <input type="text" id="contact-subject" name="subject" required placeholder="np. Projekt ESP32 / Współpraca IT" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-400 transition-colors">
+                        <p id="error-subject" class="hidden text-xs text-rose-400">Podaj temat wiadomości (minimum 3 znaki).</p>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="contact-message" class="block text-xs font-mono text-slate-300">Treść wiadomości *</label>
+                        <textarea id="contact-message" name="message" rows="4" required placeholder="Opisz krótko swoją sprawę..." class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-400 transition-colors resize-y"></textarea>
+                        <p id="error-message" class="hidden text-xs text-rose-400">Wiadomość musi zawierać co najmniej 10 znaków.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
+                        <button type="submit" class="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-slate-950 font-bold text-sm hover:opacity-90 transition-opacity shadow-lg shadow-cyan-500/20">
+                            Wyślij wiadomość
+                        </button>
+                        <span class="text-xs text-slate-500">* Pola wymagane (walidacja po stronie klienta JS)</span>
+                    </div>
+
+                    <!-- Komunikat potwierdzenia -->
+                    <div id="contact-success" class="hidden p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 text-sm">
+                        Dziękuję za wiadomość! Twój formularz przeszedł walidację poprawnie i został zarejestrowany.
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- STOPKA -->
+    <footer class="border-t border-slate-800/80 bg-slate-950/70 mt-16">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-400">
+            <div class="text-center sm:text-left">
+                <p class="font-semibold text-slate-200">&copy; <span id="current-year">2026</span> Oskar Gołębiowski</p>
+                <p class="text-xs font-mono text-slate-500 mt-0.5">Projekt z Podstaw Informatyki • Technologie: HTML5, CSS3 (Tailwind), Vanilla JS</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <a href="#o-mnie" class="hover:text-cyan-400 transition-colors">Góra strony</a>
+                <span class="text-slate-700">|</span>
+                <a href="https://www.linkedin.com/in/oskar-gołębiowski-a6b8a0451" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:text-cyan-300 font-medium transition-colors">
+                    LinkedIn &nearr;
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- LOGIKA JAVASCRIPT -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Aktualny rok w stopce
+            document.getElementById('current-year').textContent = new Date().getFullYear();
+
+            // ==========================================
+            // 1. POWIADOMIENIA TOAST & KOPIOWANIE LINKEDIN
+            // ==========================================
+            const toastEl = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            let toastTimeout;
+
+            function showToast(message) {
+                toastMsg.textContent = message;
+                toastEl.classList.remove('translate-y-24', 'opacity-0');
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toastEl.classList.add('translate-y-24', 'opacity-0');
+                }, 3200);
+            }
+
+            const copyBtn = document.getElementById('copy-linkedin-btn');
+            const linkedinUrl = 'https://www.linkedin.com/in/oskar-gołębiowski-a6b8a0451';
+
+            copyBtn.addEventListener('click', () => {
+                const tempInput = document.createElement('input');
+                tempInput.value = linkedinUrl;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('Skopiowano link do profilu LinkedIn!');
+                } catch (err) {
+                    showToast('Nie udało się skopiować linku automatycznie.');
+                }
+                document.body.removeChild(tempInput);
+            });
+
+            // ==========================================
+            // 2. MENU MOBILNE (HAMBURGER)
+            // ==========================================
+            const mobileBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const iconOpen = document.getElementById('icon-menu-open');
+            const iconClose = document.getElementById('icon-menu-close');
+            const mobileLinks = document.querySelectorAll('.mobile-nav-link');
+
+            function toggleMobileMenu(forceClose = false) {
+                const isHidden = mobileMenu.classList.contains('hidden');
+                if (forceClose || !isHidden) {
+                    mobileMenu.classList.add('hidden');
+                    iconOpen.classList.remove('hidden');
+                    iconClose.classList.add('hidden');
+                    mobileBtn.setAttribute('aria-expanded', 'false');
+                } else {
+                    mobileMenu.classList.remove('hidden');
+                    iconOpen.classList.add('hidden');
+                    iconClose.classList.remove('hidden');
+                    mobileBtn.setAttribute('aria-expanded', 'true');
+                }
+            }
+
+            mobileBtn.addEventListener('click', () => toggleMobileMenu());
+            mobileLinks.forEach(link => {
+                link.addEventListener('click', () => toggleMobileMenu(true));
+            });
+
+            // ==========================================
+            // 3. ANIMOWANE LICZNIKI (IntersectionObserver)
+            // ==========================================
+            const counters = document.querySelectorAll('.stat-counter');
+            let countersAnimated = false;
+
+            function animateCounters() {
+                if (countersAnimated) return;
+                countersAnimated = true;
+                counters.forEach(counter => {
+                    const target = parseInt(counter.getAttribute('data-target'), 10);
+                    const duration = 1200;
+                    const startTime = performance.now();
+
+                    function updateCounter(currentTime) {
+                        const elapsed = currentTime - startTime;
+                        const progress = Math.min(elapsed / duration, 1);
+                        const eased = 1 - Math.pow(1 - progress, 3);
+                        counter.textContent = Math.round(eased * target);
+                        if (progress < 1) {
+                            requestAnimationFrame(updateCounter);
+                        } else {
+                            counter.textContent = target;
+                        }
+                    }
+                    requestAnimationFrame(updateCounter);
+                });
+            }
+
+            const statsGrid = document.getElementById('stats-grid');
+            if ('IntersectionObserver' in window && statsGrid) {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            animateCounters();
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.3 });
+                observer.observe(statsGrid);
+            } else {
+                animateCounters();
+            }
+
+            // ==========================================
+            // 4. PRZEŁĄCZNIK ZAKŁADEK STREFY GIER
+            // ==========================================
+            const tabBtns = document.querySelectorAll('.game-tab-btn');
+            const gamePanels = {
+                memory: document.getElementById('game-panel-memory'),
+                canvas: document.getElementById('game-panel-canvas'),
+                quiz: document.getElementById('game-panel-quiz')
+            };
+
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const selectedGame = btn.getAttribute('data-game-tab');
+
+                    tabBtns.forEach(b => {
+                        b.setAttribute('aria-selected', 'false');
+                        b.className = 'game-tab-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition-all';
+                    });
+                    btn.setAttribute('aria-selected', 'true');
+                    btn.className = 'game-tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-gradient-to-r from-indigo-500 to-cyan-500 text-slate-950 transition-all';
+
+                    Object.keys(gamePanels).forEach(key => {
+                        if (key === selectedGame) {
+                            gamePanels[key].classList.remove('hidden');
+                        } else {
+                            gamePanels[key].classList.add('hidden');
+                        }
+                    });
+
+                    // Przelicz rozmiar Canvas po pokazaniu zakładki
+                    if (selectedGame === 'canvas') {
+                        resizeCanvas();
+                    }
+                });
+            });
+
+            // ==========================================
+            // 5. GRA 1: MEMORY IT (FISHER-YATES)
+            // ==========================================
+            const memoryConcepts = [
+                { id: 'cpp', label: 'C++', sub: 'Język kompilowany' },
+                { id: 'esp32', label: 'ESP32', sub: 'Mikrokontroler Wi-Fi' },
+                { id: 'arduino', label: 'Arduino', sub: 'Platforma Embedded' },
+                { id: 'algo', label: 'BFS / DFS', sub: 'Algorytmika grafowa' },
+                { id: 'python', label: 'Python', sub: 'Skrypty i dane' },
+                { id: 'ai', label: 'Agenci AI', sub: 'Automatyzacja' },
+                { id: 'gfx', label: 'Grafika 3D/2D', sub: 'Modelowanie i render' },
+                { id: 'elec', label: 'Elektrotechnika', sub: 'Obwody i pomiary' }
+            ];
+
+            const memoryGrid = document.getElementById('memory-grid');
+            const movesEl = document.getElementById('memory-moves');
+            const timerEl = document.getElementById('memory-timer');
+            const bestEl = document.getElementById('memory-best');
+            const resetMemoryBtn = document.getElementById('memory-reset-btn');
+
+            let memoryCards = [];
+            let flippedCards = [];
+            let matchedPairs = 0;
+            let moves = 0;
+            let memorySeconds = 0;
+            let memoryTimerInterval = null;
+            let memoryStarted = false;
+            let lockBoard = false;
+
+            const BEST_MEMORY_KEY = 'oskar_portfolio_memory_best';
+            const savedBest = localStorage.getItem(BEST_MEMORY_KEY);
+            if (savedBest) {
+                bestEl.textContent = `${savedBest} ruchów`;
+            }
+
+            // Algorytm tasowania Fisher-Yates
+            function fisherYatesShuffle(array) {
+                const arr = [...array];
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+
+            function formatTime(sec) {
+                const m = String(Math.floor(sec / 60)).padStart(2, '0');
+                const s = String(sec % 60).padStart(2, '0');
+                return `${m}:${s}`;
+            }
+
+            function startMemoryTimer() {
+                if (memoryStarted) return;
+                memoryStarted = true;
+                memoryTimerInterval = setInterval(() => {
+                    memorySeconds++;
+                    timerEl.textContent = formatTime(memorySeconds);
+                }, 1000);
+            }
+
+            function initMemoryGame() {
+                clearInterval(memoryTimerInterval);
+                memoryStarted = false;
+                memorySeconds = 0;
+                moves = 0;
+                matchedPairs = 0;
+                flippedCards = [];
+                lockBoard = false;
+                movesEl.textContent = '0';
+                timerEl.textContent = '00:00';
+
+                const deck = fisherYatesShuffle([...memoryConcepts, ...memoryConcepts]);
+                memoryGrid.innerHTML = '';
+
+                deck.forEach((item, index) => {
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'memory-card h-24 sm:h-28 focus:outline-none focus:ring-2 focus:ring-cyan-400 rounded-xl';
+                    card.setAttribute('aria-label', 'Zakryta karta pamięci');
+                    card.dataset.id = item.id;
+                    card.dataset.index = index;
+
+                    card.innerHTML = `
+                        <div class="memory-card-inner">
+                            <div class="memory-card-front">
+                                <span class="font-mono text-indigo-400/80 text-lg font-bold">&lt;/&gt;</span>
+                            </div>
+                            <div class="memory-card-back flex-col">
+                                <span class="font-mono font-bold text-white text-xs sm:text-sm">${item.label}</span>
+                                <span class="text-[10px] text-cyan-200 mt-1">${item.sub}</span>
+                            </div>
+                        </div>
+                    `;
+
+                    card.addEventListener('click', () => handleCardFlip(card));
+                    memoryGrid.appendChild(card);
+                });
+            }
+
+            function handleCardFlip(card) {
+                if (lockBoard) return;
+                if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+                startMemoryTimer();
+                card.classList.add('flipped');
+                flippedCards.push(card);
+
+                if (flippedCards.length === 2) {
+                    moves++;
+                    movesEl.textContent = moves;
+                    const [first, second] = flippedCards;
+
+                    if (first.dataset.id === second.dataset.id) {
+                        first.classList.add('matched');
+                        second.classList.add('matched');
+                        flippedCards = [];
+                        matchedPairs++;
+
+                        if (matchedPairs === memoryConcepts.length) {
+                            clearInterval(memoryTimerInterval);
+                            const currentBest = localStorage.getItem(BEST_MEMORY_KEY);
+                            if (!currentBest || moves < parseInt(currentBest, 10)) {
+                                localStorage.setItem(BEST_MEMORY_KEY, moves);
+                                bestEl.textContent = `${moves} ruchów`;
+                            }
+                            showToast(`Brawo! Ukończono Memory IT w ${moves} ruchach (${formatTime(memorySeconds)})!`);
+                        }
+                    } else {
+                        lockBoard = true;
+                        setTimeout(() => {
+                            first.classList.remove('flipped');
+                            second.classList.remove('flipped');
+                            flippedCards = [];
+                            lockBoard = false;
+                        }, 750);
+                    }
+                }
+            }
+
+            resetMemoryBtn.addEventListener('click', initMemoryGame);
+            initMemoryGame();
+
+            // ==========================================
+            // 6. GRA 2: CYBER PACKET COLLECTOR (CANVAS)
+            // ==========================================
+            const canvas = document.getElementById('packetCanvas');
+            const ctx = canvas.getContext('2d');
+            const canvasOverlay = document.getElementById('canvas-overlay');
+            const overlayTitle = document.getElementById('canvas-overlay-title');
+            const overlayDesc = document.getElementById('canvas-overlay-desc');
+            const overlayBtn = document.getElementById('canvas-overlay-btn');
+            const startCanvasBtn = document.getElementById('canvas-start-btn');
+            const difficultySelect = document.getElementById('canvas-difficulty');
+            const scoreEl = document.getElementById('canvas-score');
+            const highScoreEl = document.getElementById('canvas-highscore');
+            const livesEl = document.getElementById('canvas-lives');
+
+            const CANVAS_HIGH_KEY = 'oskar_portfolio_packet_high';
+            let packetHighScore = parseInt(localStorage.getItem(CANVAS_HIGH_KEY) || '0', 10);
+            highScoreEl.textContent = packetHighScore;
+
+            let canvasWidth = 600;
+            let canvasHeight = 360;
+            let gameRunning = false;
+            let animationId = null;
+            let score = 0;
+            let lives = 3;
+            let items = [];
+            let spawnTimer = 0;
+
+            const player = {
+                width: 90,
+                height: 16,
+                x: 255,
+                y: 325,
+                speed: 7,
+                moveLeft: false,
+                moveRight: false
+            };
+
+            function resizeCanvas() {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    canvas.width = rect.width;
+                    canvas.height = rect.height;
+                    canvasWidth = rect.width;
+                    canvasHeight = rect.height;
+                    player.width = Math.max(70, Math.min(110, canvasWidth * 0.15));
+                    player.y = canvasHeight - 28;
+                    if (player.x + player.width > canvasWidth) {
+                        player.x = canvasWidth - player.width;
+                    }
+                }
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            function getDifficultyConfig() {
+                const val = difficultySelect.value;
+                if (val === 'easy') return { speedMult: 0.75, spawnRate: 52 };
+                if (val === 'hard') return { speedMult: 1.4, spawnRate: 28 };
+                return { speedMult: 1.0, spawnRate: 38 };
+            }
+
+            function startPacketGame() {
+                resizeCanvas();
+                score = 0;
+                lives = 3;
+                items = [];
+                spawnTimer = 0;
+                player.x = (canvasWidth - player.width) / 2;
+                scoreEl.textContent = score;
+                livesEl.textContent = lives;
+                canvasOverlay.classList.add('hidden');
+                gameRunning = true;
+
+                if (animationId) cancelAnimationFrame(animationId);
+                gameLoop();
+            }
+
+            function endPacketGame() {
+                gameRunning = false;
+                cancelAnimationFrame(animationId);
+                if (score > packetHighScore) {
+                    packetHighScore = score;
+                    localStorage.setItem(CANVAS_HIGH_KEY, packetHighScore);
+                    highScoreEl.textContent = packetHighScore;
+                }
+                overlayTitle.textContent = 'Koniec transmisji (Game Over)';
+                overlayDesc.textContent = `Twój wynik: ${score} pkt. Rekord: ${packetHighScore} pkt.`;
+                overlayBtn.textContent = 'Zagraj ponownie';
+                canvasOverlay.classList.remove('hidden');
+            }
+
+            function spawnItem() {
+                const cfg = getDifficultyConfig();
+                const isBad = Math.random() < 0.32;
+                const radius = 13;
+                items.push({
+                    x: radius + Math.random() * (canvasWidth - radius * 2),
+                    y: -radius,
+                    radius: radius,
+                    speed: (2.6 + Math.random() * 2.2) * cfg.speedMult,
+                    type: isBad ? 'error' : 'packet'
+                });
+            }
+
+            function updateGame() {
+                const cfg = getDifficultyConfig();
+
+                if (player.moveLeft) player.x -= player.speed;
+                if (player.moveRight) player.x += player.speed;
+                player.x = Math.max(0, Math.min(canvasWidth - player.width, player.x));
+
+                spawnTimer++;
+                if (spawnTimer >= cfg.spawnRate) {
+                    spawnItem();
+                    spawnTimer = 0;
+                }
+
+                for (let i = items.length - 1; i >= 0; i--) {
+                    const item = items[i];
+                    item.y += item.speed;
+
+                    // Detekcja kolizji z platformą gracza
+                    const hitX = item.x + item.radius > player.x && item.x - item.radius < player.x + player.width;
+                    const hitY = item.y + item.radius >= player.y && item.y - item.radius <= player.y + player.height;
+
+                    if (hitX && hitY) {
+                        if (item.type === 'packet') {
+                            score += 10;
+                            scoreEl.textContent = score;
+                        } else {
+                            lives--;
+                            livesEl.textContent = lives;
+                            if (lives <= 0) {
+                                endPacketGame();
+                                return;
+                            }
+                        }
+                        items.splice(i, 1);
+                        continue;
+                    }
+
+                    if (item.y - item.radius > canvasHeight) {
+                        items.splice(i, 1);
+                    }
+                }
+            }
+
+            function drawGame() {
+                ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+                // Siatka tła
+                ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+                ctx.lineWidth = 1;
+                const gridSize = 36;
+                for (let x = 0; x < canvasWidth; x += gridSize) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, canvasHeight);
+                    ctx.stroke();
+                }
+                for (let y = 0; y < canvasHeight; y += gridSize) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(canvasWidth, y);
+                    ctx.stroke();
+                }
+
+                // Rysowanie bufora gracza
+                const grad = ctx.createLinearGradient(player.x, player.y, player.x + player.width, player.y);
+                grad.addColorStop(0, '#6366f1');
+                grad.addColorStop(1, '#22d3ee');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.roundRect(player.x, player.y, player.width, player.height, 8);
+                ctx.fill();
+
+                // Rysowanie spadających pakietów
+                items.forEach(item => {
+                    ctx.beginPath();
+                    ctx.arc(item.x, item.y, item.radius, 0, Math.PI * 2);
+                    if (item.type === 'packet') {
+                        ctx.fillStyle = '#06b6d4';
+                        ctx.fill();
+                        ctx.fillStyle = '#090d16';
+                        ctx.font = 'bold 10px JetBrains Mono, monospace';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('01', item.x, item.y);
+                    } else {
+                        ctx.fillStyle = '#f43f5e';
+                        ctx.fill();
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = 'bold 11px JetBrains Mono, monospace';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('!', item.x, item.y);
+                    }
+                });
+            }
+
+            function gameLoop() {
+                if (!gameRunning) return;
+                updateGame();
+                drawGame();
+                animationId = requestAnimationFrame(gameLoop);
+            }
+
+            // Sterowanie klawiaturą
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') player.moveLeft = true;
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') player.moveRight = true;
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') player.moveLeft = false;
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') player.moveRight = false;
+            });
+
+            // Sterowanie myszą i dotykiem na Canvasie
+            function movePlayerToPointer(clientX) {
+                const rect = canvas.getBoundingClientRect();
+                const relX = clientX - rect.left;
+                player.x = Math.max(0, Math.min(canvasWidth - player.width, relX - player.width / 2));
+            }
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (gameRunning) movePlayerToPointer(e.clientX);
+            });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (gameRunning && e.touches.length > 0) {
+                    e.preventDefault();
+                    movePlayerToPointer(e.touches[0].clientX);
+                }
+            }, { passive: false });
+
+            canvas.addEventListener('touchstart', (e) => {
+                if (gameRunning && e.touches.length > 0) {
+                    movePlayerToPointer(e.touches[0].clientX);
+                }
+            }, { passive: true });
+
+            startCanvasBtn.addEventListener('click', startPacketGame);
+            overlayBtn.addEventListener('click', startPacketGame);
+
+            // ==========================================
+            // 7. GRA 3: QUIZ Z PODSTAW INFORMATYKI
+            // ==========================================
+            const quizData = [
+                {
+                    q: 'Który mikrokontroler posiada wbudowany moduł Wi-Fi oraz Bluetooth, idealny do projektów takich jak brelok pogodowy?',
+                    options: ['ATmega328P (Arduino Uno)', 'ESP32', 'NE555', 'ATtiny85'],
+                    answer: 1,
+                    explanation: 'ESP32 firmy Espressif posiada zintegrowane Wi-Fi oraz Bluetooth, dzięki czemu świetnie sprawdza się w urządzeniach pobierających dane z sieci.'
+                },
+                {
+                    q: 'Co oznacza prawo Ohma w elektrotechnice?',
+                    options: [
+                        'Natężenie prądu jest wprost proporcjonalne do napięcia i odwrotnie proporcjonalne do rezystancji (I = U / R)',
+                        'Moc prądu jest zawsze równa sumie napięcia i rezystancji',
+                        'Rezystancja przewodnika nie zależy od jego długości',
+                        'Napięcie w obwodzie zamkniętym zawsze wynosi zero'
+                    ],
+                    answer: 0,
+                    explanation: 'Zgodnie z prawem Ohma natężenie prądu elektrycznego (I) płynącego przez przewodnik jest równe ilorazowi napięcia (U) i oporu elektrycznego (R).'
+                },
+                {
+                    q: 'Jaki symbol w języku C++ służy do kończenia większości instrukcji?',
+                    options: ['Dwukropek (:)', 'Średnik (;)', 'Przecinek (,)', 'Znak zapytania (?)'],
+                    answer: 1,
+                    explanation: 'W języku C++ średnik (;) jest terminatorem instrukcji, informującym kompilator o końcu pojedynczego polecenia.'
+                },
+                {
+                    q: 'Która struktura danych działa zgodnie z zasadą LIFO (Last In, First Out — ostatni na wejściu, pierwszy na wyjściu)?',
+                    options: ['Kolejka (Queue)', 'Stos (Stack)', 'Tablica haszująca', 'Drzewo binarne'],
+                    answer: 1,
+                    explanation: 'Stos (Stack) działa na zasadzie LIFO — element dodany na szczyt stosu jako ostatni zostaje z niego zdjęty jako pierwszy.'
+                },
+                {
+                    q: 'Do czego w elektronice i mikrokontrolerach służy modulacja PWM (Pulse Width Modulation)?',
+                    options: [
+                        'Do zwiększania pojemności pamięci RAM',
+                        'Do regulacji średniej wartości napięcia/mocy (np. jasności diody LED lub prędkości silnika)',
+                        'Do szyfrowania połączeń Wi-Fi',
+                        'Do zamiany kodu C++ na Python'
+                    ],
+                    answer: 1,
+                    explanation: 'PWM pozwala sterować mocą dostarczaną do odbiornika poprzez szybką zmianę wypełnienia sygnału prostokątnego.'
+                },
+                {
+                    q: 'Które słowo kluczowe w języku Python służy do zdefiniowania nowej funkcji?',
+                    options: ['func', 'function', 'def', 'void'],
+                    answer: 2,
+                    explanation: 'W języku Python definicję funkcji rozpoczynamy od słowa kluczowego def, po którym podajemy jej nazwę i nawiasy z parametrami.'
+                },
+                {
+                    q: 'Czym różni się grafika wektorowa 2D od grafiki rastrowej?',
+                    options: [
+                        'Grafika wektorowa składa się z pikseli i traci jakość przy powiększaniu',
+                        'Grafika wektorowa opisuje obraz za pomocą figur geometrycznych i równań matematycznych, dzięki czemu można ją dowolnie skalować bez utraty jakości',
+                        'Grafika wektorowa obsługuje wyłącznie kolor czarny i biały',
+                        'Nie ma między nimi żadnej różnicy'
+                    ],
+                    answer: 1,
+                    explanation: 'Obiekty w grafice wektorowej są zapisane matematycznie (wektory, krzywe), dlatego zachowują idealną ostrość w każdej rozdzielczości.'
+                },
+                {
+                    q: 'Ile bitów tworzy jeden bajt (1 B) w architekturze komputerowej?',
+                    options: ['4 bity', '8 bitów', '16 bitów', '32 bity'],
+                    answer: 1,
+                    explanation: 'Standardowy bajt składa się z 8 bitów, co pozwala zapisać 256 różnych stanów (od 0 do 255).'
+                }
+            ];
+
+            let currentQuizIdx = 0;
+            let quizScore = 0;
+            let quizAnswered = false;
+
+            const quizProgressEl = document.getElementById('quiz-progress');
+            const quizScoreEl = document.getElementById('quiz-score');
+            const quizQuestionEl = document.getElementById('quiz-question');
+            const quizOptionsEl = document.getElementById('quiz-options');
+            const quizFeedbackEl = document.getElementById('quiz-feedback');
+            const quizNextBtn = document.getElementById('quiz-next-btn');
+            const quizContainer = document.getElementById('quiz-container');
+            const quizSummary = document.getElementById('quiz-summary');
+            const quizFinalText = document.getElementById('quiz-final-text');
+            const quizRestartBtn = document.getElementById('quiz-restart-btn');
+
+            function renderQuizQuestion() {
+                quizAnswered = false;
+                quizFeedbackEl.classList.add('hidden');
+                quizNextBtn.classList.add('hidden');
+
+                const item = quizData[currentQuizIdx];
+                quizProgressEl.textContent = `${currentQuizIdx + 1} / ${quizData.length}`;
+                quizScoreEl.textContent = quizScore;
+                quizQuestionEl.textContent = item.q;
+                quizOptionsEl.innerHTML = '';
+
+                item.options.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'w-full text-left p-4 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 text-sm sm:text-base transition-all flex items-center gap-3';
+                    btn.innerHTML = `
+                        <span class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center font-mono text-xs text-cyan-400 shrink-0">${String.fromCharCode(65 + idx)}</span>
+                        <span>${opt}</span>
+                    `;
+                    btn.addEventListener('click', () => handleQuizAnswer(idx, btn));
+                    quizOptionsEl.appendChild(btn);
+                });
+            }
+
+            function handleQuizAnswer(selectedIdx, selectedBtn) {
+                if (quizAnswered) return;
+                quizAnswered = true;
+
+                const item = quizData[currentQuizIdx];
+                const allBtns = quizOptionsEl.querySelectorAll('button');
+
+                allBtns.forEach((b, idx) => {
+                    b.disabled = true;
+                    if (idx === item.answer) {
+                        b.className = 'w-full text-left p-4 rounded-xl bg-emerald-500/20 border border-emerald-500/60 text-emerald-100 text-sm sm:text-base flex items-center gap-3';
+                    } else if (idx === selectedIdx) {
+                        b.className = 'w-full text-left p-4 rounded-xl bg-rose-500/20 border border-rose-500/60 text-rose-100 text-sm sm:text-base flex items-center gap-3';
+                    } else {
+                        b.classList.add('opacity-50');
+                    }
+                });
+
+                if (selectedIdx === item.answer) {
+                    quizScore++;
+                    quizScoreEl.textContent = quizScore;
+                    quizFeedbackEl.className = 'p-4 rounded-xl border bg-emerald-500/10 border-emerald-500/30 text-emerald-200 text-sm leading-relaxed';
+                    quizFeedbackEl.innerHTML = `<strong>Poprawna odpowiedź!</strong> ${item.explanation}`;
+                } else {
+                    quizFeedbackEl.className = 'p-4 rounded-xl border bg-rose-500/10 border-rose-500/30 text-rose-200 text-sm leading-relaxed';
+                    quizFeedbackEl.innerHTML = `<strong>Niepoprawna odpowiedź.</strong> ${item.explanation}`;
+                }
+
+                quizFeedbackEl.classList.remove('hidden');
+                quizNextBtn.textContent = currentQuizIdx < quizData.length - 1 ? 'Następne pytanie →' : 'Zobacz wynik końcowy';
+                quizNextBtn.classList.remove('hidden');
+            }
+
+            quizNextBtn.addEventListener('click', () => {
+                currentQuizIdx++;
+                if (currentQuizIdx < quizData.length) {
+                    renderQuizQuestion();
+                } else {
+                    quizContainer.classList.add('hidden');
+                    quizSummary.classList.remove('hidden');
+                    const percent = Math.round((quizScore / quizData.length) * 100);
+                    quizFinalText.textContent = `Zdobyłeś ${quizScore} na ${quizData.length} punktów (${percent}% poprawnych odpowiedzi).`;
+                }
+            });
+
+            quizRestartBtn.addEventListener('click', () => {
+                currentQuizIdx = 0;
+                quizScore = 0;
+                quizSummary.classList.add('hidden');
+                quizContainer.classList.remove('hidden');
+                renderQuizQuestion();
+            });
+
+            renderQuizQuestion();
+
+            // ==========================================
+            // 8. WALIDACJA FORMULARZA KONTAKTOWEGO JS
+            // ==========================================
+            const contactForm = document.getElementById('contact-form');
+            const nameInput = document.getElementById('contact-name');
+            const emailInput = document.getElementById('contact-email');
+            const subjectInput = document.getElementById('contact-subject');
+            const messageInput = document.getElementById('contact-message');
+
+            const errorName = document.getElementById('error-name');
+            const errorEmail = document.getElementById('error-email');
+            const errorSubject = document.getElementById('error-subject');
+            const errorMessage = document.getElementById('error-message');
+            const contactSuccess = document.getElementById('contact-success');
+
+            contactForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                let isValid = true;
+                contactSuccess.classList.add('hidden');
+
+                // Walidacja imienia
+                if (nameInput.value.trim().length < 2) {
+                    errorName.classList.remove('hidden');
+                    nameInput.classList.add('border-rose-500');
+                    isValid = false;
+                } else {
+                    errorName.classList.add('hidden');
+                    nameInput.classList.remove('border-rose-500');
+                }
+
+                // Walidacja e-maila
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(emailInput.value.trim())) {
+                    errorEmail.classList.remove('hidden');
+                    emailInput.classList.add('border-rose-500');
+                    isValid = false;
+                } else {
+                    errorEmail.classList.add('hidden');
+                    emailInput.classList.remove('border-rose-500');
+                }
+
+                // Walidacja tematu
+                if (subjectInput.value.trim().length < 3) {
+                    errorSubject.classList.remove('hidden');
+                    subjectInput.classList.add('border-rose-500');
+                    isValid = false;
+                } else {
+                    errorSubject.classList.add('hidden');
+                    subjectInput.classList.remove('border-rose-500');
+                }
+
+                // Walidacja wiadomości
+                if (messageInput.value.trim().length < 10) {
+                    errorMessage.classList.remove('hidden');
+                    messageInput.classList.add('border-rose-500');
+                    isValid = false;
+                } else {
+                    errorMessage.classList.add('hidden');
+                    messageInput.classList.remove('border-rose-500');
+                }
+
+                if (isValid) {
+                    contactSuccess.classList.remove('hidden');
+                    showToast('Wiadomość została poprawnie zweryfikowana i wysłana!');
+                    contactForm.reset();
+                } else {
+                    showToast('Popraw zaznaczone pola w formularzu.');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
